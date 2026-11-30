@@ -52,7 +52,16 @@ expect_exit 64 "$APP" --format xml
 expect_exit 0 "$APP" --help
 
 # The report must name keys and never echo what they are set to.
-if "$APP" --example examples/drift/.env.example --env examples/drift/.env --format json | grep -q "10.0.0.5"; then
+# Capture the report before inspecting it: this example deliberately exits 1.
+# With pipefail, piping it into grep would hide a successful leak match behind
+# envguard's nonzero status and make the privacy check pass incorrectly.
+report_status=0
+"$APP" --example examples/drift/.env.example --env examples/drift/.env --format json >build/drift-report.json || report_status=$?
+if [ "$report_status" != 1 ]; then
+  echo "FAIL: expected drift JSON to exit 1, got $report_status"
+  exit 1
+fi
+if grep -Fq "10.0.0.5" build/drift-report.json; then
   echo "FAIL: a value leaked into the report"
   exit 1
 fi

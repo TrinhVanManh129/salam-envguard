@@ -19,6 +19,26 @@ examples/drift/.env:4: warning EXTRA_KEY LEGACY_CACHE_HOST - not documented in e
 2 errors, 4 warnings (4 keys checked)
 ```
 
+## Try the source release with Docker
+
+The [v0.1.0 release](https://github.com/TrinhVanManh129/salam-envguard/releases/tag/v0.1.0)
+contains the source. Docker builds the executable, so you do not need to install
+the Salam compiler on your host:
+
+```sh
+git clone --branch v0.1.0 --depth 1 https://github.com/TrinhVanManh129/salam-envguard.git
+cd salam-envguard
+docker build -t envguard .
+docker run --rm --mount "type=bind,src=$PWD/examples/clean,dst=/work,readonly" envguard
+```
+
+The clean example prints `ok: 4 keys checked, no problems` and exits 0. To check
+your own project, replace the mount's source with its absolute directory path
+and add `--strict` to fail on warnings. The files are mounted read-only.
+
+This release does not include prebuilt native executables. The source build
+instructions below work without Docker.
+
 ## Build
 
 You need the Salam compiler, version 0.6.16 or newer
@@ -127,8 +147,10 @@ SALAM_BIN=/path/to/salam bash scripts/verify.sh
 ```
 
 The script builds the tool and six test programs, runs them, checks the exit code of each
-command-line case against the files in `examples/`, and confirms that no value appears in
-the report. CI runs the same script on Linux and also builds the Docker image.
+command-line case against the files in `examples/`, and checks that the drift
+report does not contain the fixture's private IP value. It checks the expected
+nonzero exit status separately so it cannot hide a failed redaction check.
+CI runs the same script on Linux and also builds the Docker image.
 
 ## Docker
 
